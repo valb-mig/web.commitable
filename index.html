@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commitable — Track habits like a developer</title>
+  <meta name="description" content="A mobile habit tracker with a GitHub-style contribution grid, daily reminders, external connector sync, and a native Android widget.">
+  <meta property="og:title" content="Commitable">
+  <meta property="og:description" content="Track habits like a developer. Contribution grid, streaks, and daily commits.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230d1117'/><rect x='2' y='2' width='6' height='6' rx='1' fill='%2326a641'/><rect x='10' y='2' width='6' height='6' rx='1' fill='%23196c2e'/><rect x='18' y='2' width='6' height='6' rx='1' fill='%2326a641'/><rect x='26' y='2' width='4' height='6' rx='1' fill='%23161b22'/><rect x='2' y='10' width='6' height='6' rx='1' fill='%23161b22'/><rect x='10' y='10' width='6' height='6' rx='1' fill='%2326a641'/><rect x='18' y='10' width='6' height='6' rx='1' fill='%23196c2e'/><rect x='26' y='10' width='4' height='6' rx='1' fill='%2326a641'/><rect x='2' y='18' width='6' height='6' rx='1' fill='%2326a641'/><rect x='10' y='18' width='6' height='6' rx='1' fill='%23161b22'/><rect x='18' y='18' width='6' height='6' rx='1' fill='%2326a641'/><rect x='26' y='18' width='4' height='6' rx='1' fill='%23196c2e'/><rect x='2' y='26' width='6' height='4' rx='1' fill='%23196c2e'/><rect x='10' y='26' width='6' height='4' rx='1' fill='%2326a641'/><rect x='18' y='26' width='6' height='4' rx='1' fill='%23196c2e'/><rect x='26' y='26' width='4' height='4' rx='1' fill='%2326a641'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d1117;
+      --surface:    #161b22;
+      --border:     #21262d;
+      --border-mid: #30363d;
+      --text:       #e6edf3;
+      --muted:      #8b949e;
+      --dim:        #6e7681;
+      --ghost:      #484f58;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', 'Courier New', monospace;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      background: rgba(13,17,23,.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-brand {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -.3px;
+    }
+
+    .nav-brand .p { color: var(--muted); font-weight: 400; }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .15s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ────────────────────────────────────────── */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+      align-items: center;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 96px 32px 80px;
+      min-height: calc(100vh - 52px);
+    }
+
+    .hero-path {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 14px;
+      background: var(--muted);
+      margin-left: 3px;
+      vertical-align: middle;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    .hero-title {
+      font-size: clamp(52px, 7vw, 84px);
+      font-weight: 700;
+      letter-spacing: -3px;
+      line-height: 1;
+      margin-bottom: 20px;
+    }
+
+    .hero-sub {
+      font-size: clamp(13px, 1.4vw, 15px);
+      color: var(--muted);
+      max-width: 400px;
+      line-height: 1.85;
+      margin-bottom: 40px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: filter .15s, transform .1s;
+    }
+
+    .btn:active { transform: scale(.97); }
+
+    .btn-green {
+      background: #26a641;
+      border-color: #39d353;
+      color: #fff;
+    }
+
+    .btn-green:hover { filter: brightness(1.18); }
+
+    .btn-ghost {
+      background: var(--surface);
+      border-color: var(--border-mid);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      background: var(--border);
+      border-color: var(--muted);
+    }
+
+    /* ── Grid demo card ──────────────────────────────── */
+    .grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      overflow: hidden;
+      transition: border-color .5s ease;
+    }
+
+    .grid-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .grid-habit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .habit-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      transition: background .5s, box-shadow .5s;
+    }
+
+    .grid-meta {
+      display: flex;
+      gap: 14px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .grid-meta strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    #grid-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* ── Section base ────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .section {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 32px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(26px, 4vw, 42px);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin-bottom: 48px;
+    }
+
+    /* ── Features ────────────────────────────────────── */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 20px;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity .45s ease, transform .45s ease, border-color .2s, box-shadow .2s;
+    }
+
+    .feat-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .feat-card:hover {
+      border-color: var(--border-mid);
+      box-shadow: 0 4px 24px rgba(0,0,0,.5);
+    }
+
+    .feat-icon {
+      font-size: 20px;
+      margin-bottom: 14px;
+      opacity: .65;
+      line-height: 1;
+    }
+
+    .feat-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -.2px;
+    }
+
+    .feat-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    /* ── Connector ───────────────────────────────────── */
+    .connector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+      align-items: start;
+    }
+
+    .connector-list {
+      list-style: none;
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .connector-list li {
+      font-size: 12px;
+      color: var(--ghost);
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .connector-list li::before {
+      content: '❯';
+      position: absolute;
+      left: 0;
+      color: var(--dim);
+    }
+
+    .code-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .code-card-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot-r { width: 10px; height: 10px; border-radius: 50%; background: #f85149; flex-shrink: 0; }
+    .dot-y { width: 10px; height: 10px; border-radius: 50%; background: #e3b341; flex-shrink: 0; }
+    .dot-g { width: 10px; height: 10px; border-radius: 50%; background: #39d353; flex-shrink: 0; }
+
+    .code-url {
+      margin-left: 6px;
+      font-size: 10px;
+      color: var(--dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .code-card pre {
+      padding: 20px;
+      font-size: 12px;
+      line-height: 2;
+      overflow-x: auto;
+    }
+
+    .t-k { color: #79c0ff; }
+    .t-s { color: #a5d6ff; }
+    .t-b { color: #a371f7; }
+    .t-c { color: var(--ghost); }
+
+    /* ── Numbers ─────────────────────────────────────── */
+    .numbers {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 64px 32px;
+    }
+
+    .numbers-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .num-block {
+      text-align: center;
+      padding: 0 20px;
+      border-right: 1px solid var(--border);
+    }
+
+    .num-block:last-child { border-right: none; }
+
+    .num-val {
+      display: block;
+      font-size: clamp(36px, 4vw, 52px);
+      font-weight: 700;
+      letter-spacing: -2px;
+      color: #26a641;
+    }
+
+    .num-label {
+      display: block;
+      font-size: 10px;
+      color: var(--ghost);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* ── CTA ─────────────────────────────────────────── */
+    .cta-wrap {
+      text-align: center;
+      padding: 96px 32px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .cta-title {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .cta-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 36px;
+      line-height: 1.85;
+    }
+
+    .cta-btns {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ── Footer ──────────────────────────────────────── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--ghost);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .footer a { color: var(--muted); text-decoration: none; transition: color .15s; }
+    .footer a:hover { color: var(--text); }
+
+    /* ── Responsive ──────────────────────────────────── */
+    @media (max-width: 960px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 60px 24px 56px;
+        min-height: auto;
+        gap: 40px;
+      }
+      .hero-sub { max-width: 100%; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .connector-grid { grid-template-columns: 1fr; gap: 36px; }
+      .numbers-inner {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0;
+      }
+      .num-block {
+        padding: 24px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .num-block:nth-child(odd)  { border-right: 1px solid var(--border); }
+      .num-block:nth-child(3),
+      .num-block:nth-child(4)    { border-bottom: none; }
+    }
+
+    @media (max-width: 600px) {
+      .nav          { padding: 0 20px; }
+      .nav-links    { display: none; }
+      .section      { padding: 60px 20px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .numbers-inner {
+        grid-template-columns: 1fr;
+      }
+      .num-block {
+        padding: 20px 0;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .num-block:last-child { border-bottom: none; }
+      .num-block:nth-child(odd) { border-right: none; }
+      .footer { padding: 20px; }
+      .cta-wrap { padding: 72px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ──────────────────────────────────────────────── -->
+<nav class="nav">
+  <a href="/" class="nav-brand"><span class="p">❯ ~/</span>commitable</a>
+  <ul class="nav-links">
+    <li><a href="#features">features</a></li>
+    <li><a href="#connector">connector</a></li>
+    <li><a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener">github ↗</a></li>
+  </ul>
+</nav>
+
+<!-- ── Hero ─────────────────────────────────────────────── -->
+<section class="hero">
+  <div>
+    <p class="hero-path">❯ ~/commitable<span class="cursor"></span></p>
+    <h1 class="hero-title">Commitable</h1>
+    <p class="hero-sub">Track your habits the way developers track code — with a 52-week contribution grid, daily commits, and streaks worth defending.</p>
+    <div class="hero-ctas">
+      <a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener" class="btn btn-green">❯ get on android</a>
+      <a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener" class="btn btn-ghost">view source ↗</a>
+    </div>
+  </div>
+
+  <div>
+    <div class="grid-card" id="grid-card">
+      <div class="grid-card-top">
+        <div class="grid-habit">
+          <div class="habit-dot" id="habit-dot"></div>
+          <span id="habit-name">❯ exercise</span>
+        </div>
+        <div class="grid-meta">
+          <span><strong id="stat-streak">42</strong> streak</span>
+          <span><strong id="stat-rate">87</strong>% 30d</span>
+          <span><strong id="stat-total">156</strong> total</span>
+        </div>
+      </div>
+      <canvas id="grid-canvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- ── Features ─────────────────────────────────────────── -->
+<div class="section" id="features">
+  <p class="section-label">❯ ls features/</p>
+  <h2 class="section-title">Everything a developer<br>wants in a habit tracker.</h2>
+
+  <div class="features-grid">
+
+    <div class="feat-card">
+      <div class="feat-icon">▦</div>
+      <h3 class="feat-name">Contribution Grid</h3>
+      <p class="feat-desc">A 52-week heatmap for every habit, exactly like GitHub's activity graph. Each square is a day. Green means you committed.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">⟶</div>
+      <h3 class="feat-name">Streak Tracking</h3>
+      <p class="feat-desc">Current streak, best streak, 30-day completion rate, and total commits — all computed locally from your history.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">◎</div>
+      <h3 class="feat-name">Daily Reminders</h3>
+      <p class="feat-desc">A configurable push notification per habit. Tap it to commit directly from the notification — no app open required.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">⬡</div>
+      <h3 class="feat-name">External Connectors</h3>
+      <p class="feat-desc">Point a habit at any HTTP endpoint that returns the JSON contract. Remote commits merge with your local history automatically.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">⊞</div>
+      <h3 class="feat-name">Android Widget</h3>
+      <p class="feat-desc">A native home screen widget showing your pinned habit's 52-week grid. Always visible, auto-updates on every commit.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">◉</div>
+      <h3 class="feat-name">Local-First</h3>
+      <p class="feat-desc">No account. No cloud. No tracking. All data lives on-device. Export and import your full history as JSON at any time.</p>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ── Connector ─────────────────────────────────────────── -->
+<div class="section" id="connector">
+  <div class="connector-grid">
+
+    <div>
+      <p class="section-label">❯ cat connector/api.md</p>
+      <h2 class="section-title">Sync from<br>any source.</h2>
+      <p style="font-size:13px;color:var(--muted);line-height:1.85;max-width:400px;margin-bottom:0">
+        Point a habit at any URL that returns the connector contract. Commitable merges remote commits with local history — your existing notes are always preserved.
+      </p>
+      <ul class="connector-list">
+        <li>sync gym sessions from a fitness API</li>
+        <li>pull reading logs from your notes app</li>
+        <li>import work hours from a time tracker</li>
+        <li>automate streaks from any webhook</li>
+      </ul>
+    </div>
+
+    <div class="code-card">
+      <div class="code-card-bar">
+        <div class="dot-r"></div>
+        <div class="dot-y"></div>
+        <div class="dot-g"></div>
+        <span class="code-url">GET https://your-api.com/habits/exercise</span>
+      </div>
+      <pre><span class="t-c">// expected response</span>
+{
+  <span class="t-k">"days"</span>: {
+    <span class="t-k">"2025-06-01"</span>: {
+      <span class="t-k">"committed"</span>: <span class="t-b">true</span>,
+      <span class="t-k">"message"</span>: <span class="t-s">"morning run 5km"</span>
+    },
+    <span class="t-k">"2025-06-02"</span>: {
+      <span class="t-k">"committed"</span>: <span class="t-b">false</span>
+    },
+    <span class="t-k">"2025-06-03"</span>: {
+      <span class="t-k">"committed"</span>: <span class="t-b">true</span>,
+      <span class="t-k">"message"</span>: <span class="t-s">"yoga session"</span>
+    }
+  }
+}</pre>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Numbers ────────────────────────────────────────────── -->
+<div class="numbers">
+  <div class="numbers-inner">
+    <div class="num-block">
+      <span class="num-val" data-target="52">0</span>
+      <span class="num-label">weeks tracked<br>per habit</span>
+    </div>
+    <div class="num-block">
+      <span class="num-val" data-target="8">0</span>
+      <span class="num-label">color themes<br>available</span>
+    </div>
+    <div class="num-block">
+      <span class="num-val" data-target="4">0</span>
+      <span class="num-label">stats tracked<br>per habit</span>
+    </div>
+    <div class="num-block">
+      <span class="num-val" style="color:#8957e5" id="num-zero">0</span>
+      <span class="num-label">external servers.<br>data stays on device</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── CTA ────────────────────────────────────────────────── -->
+<div class="cta-wrap">
+  <h2 class="cta-title">Start committing.<br>Today.</h2>
+  <p class="cta-sub">Open source. MIT licensed.<br>No ads, no subscriptions, no telemetry. Just you and your streaks.</p>
+  <div class="cta-btns">
+    <a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener" class="btn btn-green">❯ get on android</a>
+    <a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener" class="btn btn-ghost">github ↗</a>
+  </div>
+</div>
+
+<!-- ── Footer ─────────────────────────────────────────────── -->
+<div style="border-top:1px solid var(--border)">
+  <footer class="footer">
+    <span><span style="color:var(--muted)">❯</span> commitable — MIT license</span>
+    <span>React Native + Expo + Kotlin</span>
+    <a href="https://github.com/valb-mig/app.commitable" target="_blank" rel="noopener">github ↗</a>
+  </footer>
+</div>
+
+<script>
+  // ── Habit palette ──────────────────────────────────────────────────────────
+  const HABITS = [
+    { name: 'exercise',    dot: '#39d353', mid: '#26a641', base: '#196c2e', streak: 42, rate: 87, total: 156 },
+    { name: 'reading',     dot: '#a371f7', mid: '#8957e5', base: '#553098', streak: 17, rate: 70, total:  89 },
+    { name: 'coding',      dot: '#388bfd', mid: '#1f6feb', base: '#1158c7', streak: 30, rate: 94, total: 212 },
+    { name: 'meditation',  dot: '#f0883e', mid: '#d29922', base: '#9e6a03', streak:  7, rate: 55, total:  43 },
+  ];
+
+  const SQ = 13, GAP = 3, WEEKS = 52, DAYS = 7;
+
+  // ── Commit data generator ──────────────────────────────────────────────────
+  function genCommits(density) {
+    const d = [];
+    for (let w = 0; w < WEEKS; w++) {
+      const week = [];
+      for (let day = 0; day < DAYS; day++) {
+        const p = (day === 0 || day === 6) ? density * 0.45 : density;
+        week.push(Math.random() < p ? 1 : 0);
+      }
+      d.push(week);
+    }
+    for (let w = WEEKS - 10; w < WEEKS - 1; w++) {
+      for (let day = 0; day < DAYS; day++) {
+        d[w][day] = Math.random() < 0.9 ? 1 : 0;
+      }
+    }
+    d[WEEKS - 1][new Date().getDay()] = 1;
+    return d;
+  }
+
+  // ── Rounded rect ──────────────────────────────────────────────────────────
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // ── Grid renderer ─────────────────────────────────────────────────────────
+  const canvas = document.getElementById('grid-canvas');
+  const ctx    = canvas.getContext('2d');
+
+  let commits  = genCommits(0.72);
+  let habitIdx = 0;
+
+  function drawGrid(habit, data) {
+    const W = WEEKS * (SQ + GAP);
+    const H = DAYS  * (SQ + GAP);
+    canvas.width  = W;
+    canvas.height = H;
+
+    for (let w = 0; w < WEEKS; w++) {
+      for (let d = 0; d < DAYS; d++) {
+        const x = w * (SQ + GAP);
+        const y = d * (SQ + GAP);
+        const c = data[w][d];
+
+        ctx.fillStyle = c ? (w >= WEEKS - 10 ? habit.mid : habit.base) : '#161b22';
+        rr(ctx, x, y, SQ, SQ, 2);
+        ctx.fill();
+
+        ctx.strokeStyle = c ? `${habit.dot}28` : '#21262d';
+        ctx.lineWidth = 1;
+        rr(ctx, x, y, SQ, SQ, 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function updateUI(habit) {
+    const dot = document.getElementById('habit-dot');
+    dot.style.background  = habit.dot;
+    dot.style.boxShadow   = `0 0 8px ${habit.dot}55`;
+    document.getElementById('habit-name').textContent  = `❯ ${habit.name}`;
+    document.getElementById('stat-streak').textContent = habit.streak;
+    document.getElementById('stat-rate').textContent   = habit.rate;
+    document.getElementById('stat-total').textContent  = habit.total;
+    document.getElementById('grid-card').style.borderColor = habit.mid;
+  }
+
+  function render() {
+    updateUI(HABITS[habitIdx]);
+    drawGrid(HABITS[habitIdx], commits);
+  }
+
+  render();
+
+  // Flicker random cells
+  setInterval(() => {
+    const w = WEEKS - 1 - Math.floor(Math.random() * 16);
+    const d = Math.floor(Math.random() * DAYS);
+    commits[w][d] = commits[w][d] ? 0 : 1;
+    render();
+  }, 480);
+
+  // Cycle habit color every 4s
+  setInterval(() => {
+    habitIdx = (habitIdx + 1) % HABITS.length;
+    commits  = genCommits(0.60 + Math.random() * 0.25);
+    render();
+  }, 4000);
+
+  // ── Number counters ────────────────────────────────────────────────────────
+  function countUp(el, target, ms) {
+    const t0 = performance.now();
+    (function tick(t) {
+      const p    = Math.min((t - t0) / ms, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * ease);
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  const numObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el  = e.target;
+      const tgt = parseInt(el.dataset.target);
+      if (!isNaN(tgt)) countUp(el, tgt, 1100);
+      numObs.unobserve(el);
+    });
+  }, { threshold: 0.6 });
+
+  // "0 servers" — just stays at 0 but pulses in
+  document.querySelectorAll('[data-target]').forEach(el => numObs.observe(el));
+
+  // ── Feature card scroll-in ─────────────────────────────────────────────────
+  const cards = Array.from(document.querySelectorAll('.feat-card'));
+
+  const cardObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const i = cards.indexOf(e.target);
+      setTimeout(() => e.target.classList.add('visible'), i * 55);
+      cardObs.unobserve(e.target);
+    });
+  }, { threshold: 0.08 });
+
+  cards.forEach(c => cardObs.observe(c));
+</script>
+</body>
+</html>
