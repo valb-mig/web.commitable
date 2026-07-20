@@ -9,6 +9,6 @@ jobs:
     with:
       site_url: https://valb-blog.vercel.app
       project_id: f109ed41-faf5-45fe-a01b-8be5672f46d7
-      payload: '{"version":"${{ github.sha }}","triggered_by":"${{ github.actor }}"}'
+      payload: '{"version":"${{ github.sha }}","triggered_by":"${{ github.actor }}","url":"https://valb-mig.github.io/web.commitable/"}'
     secrets:
       status_token: ${{ secrets.STATUS_TOKEN }}
